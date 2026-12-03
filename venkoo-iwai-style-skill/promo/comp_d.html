@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Venkoo Photograph · 方案 D · 雪の便り</title>
+<style>
+:root{
+  --snow:#F6FCFF; --ink:#0D212C; --ink2:#273C46;
+  --serif:"Yu Mincho","YuMincho","Noto Serif JP","MS Mincho","Songti SC",serif;
+  --sans:"Yu Gothic","YuGothic","Meiryo","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Consolas","SF Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--snow)}
+#stage{position:absolute;inset:0;overflow:hidden;background:var(--snow);font-family:var(--sans);color:var(--ink)}
+#scene{position:absolute;inset:0;z-index:0;transform-origin:50% 50%;will-change:transform}
+#scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+#flash{position:absolute;inset:0;z-index:1}
+#flash .fi{position:absolute;inset:0;opacity:0;will-change:opacity}
+#flash .fi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#flash .lab{position:absolute;left:50%;bottom:300px;transform:translateX(-50%);font-family:var(--serif);font-size:26px;letter-spacing:.3em;text-indent:.3em;color:#fff;background:rgba(6,14,20,.34);padding:6px 16px;border-radius:4px;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.45);opacity:0}
+
+#halation{position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse 80% 42% at 50% 22%, rgba(255,255,255,.55), rgba(255,255,255,0) 62%),
+             linear-gradient(to bottom, rgba(246,252,255,.10), rgba(246,252,255,0) 30%, rgba(13,33,44,.10) 100%)}
+#snowcv{position:absolute;inset:0;z-index:3;pointer-events:none}
+
+#kicker{position:absolute;left:0;right:0;top:150px;text-align:center;z-index:4;font-family:var(--mono);font-size:19px;letter-spacing:.34em;color:rgba(13,33,44,.72);text-transform:none;opacity:0}
+#lineWrap{position:absolute;left:0;right:0;top:560px;z-index:4;text-align:center;padding:0 90px}
+#lineWrap p{position:absolute;left:0;right:0;font-family:var(--serif);font-weight:400;font-size:52px;letter-spacing:.18em;line-height:1.7;color:var(--ink);text-shadow:0 1px 16px rgba(255,255,255,.75),0 1px 2px rgba(255,255,255,.6);opacity:0}
+
+#whiteflash{position:absolute;inset:0;z-index:5;background:#F6FCFF;opacity:0;pointer-events:none}
+
+#endCard{position:absolute;inset:0;z-index:8;background:var(--snow);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+#endCard .b{font-family:var(--serif);font-weight:400;font-size:60px;letter-spacing:.06em;color:var(--ink);line-height:1.1}
+#endCard .r{width:54px;height:1px;background:var(--ink);margin:28px 0 24px;opacity:.7}
+#endCard .c{font-family:var(--serif);font-size:38px;letter-spacing:.26em;color:var(--ink);text-indent:.26em}
+#endCard .t{margin-top:22px;font-family:var(--mono);font-size:14px;letter-spacing:.26em;color:var(--ink2);text-transform:uppercase}
+#endCard .h{margin-top:34px;font-family:var(--mono);font-size:14px;letter-spacing:.16em;color:rgba(13,33,44,.5)}
+#hud{position:absolute;right:12px;bottom:8px;z-index:20;font:13px var(--mono);color:#c00;display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="scene"><img src="../assets/photos/snow-test3-hq.jpg" alt=""></div>
+
+  <div id="flash"></div>
+  <div id="halation"></div>
+  <canvas id="snowcv"></canvas>
+
+  <div id="kicker">雪の便り · WINTER 2025/26</div>
+  <div id="lineWrap">
+    <p>雪は、すべて降りつづけ</p>
+    <p>手紙は、すべて旅の途中</p>
+    <p>待つことも、告白のうち</p>
+  </div>
+
+  <div id="whiteflash"></div>
+
+  <div id="endCard">
+    <div class="b">Venkoo Photograph</div>
+    <div class="r"></div>
+    <div class="c">四季からの便り</div>
+    <div class="t">A Winter Correspondence — 2025/26</div>
+    <div class="h">小红书 · your-id</div>
+  </div>
+
+  <div id="hud"></div>
+</div>
+
+<script src="motion.js"></script>
+<script>
+const FPS=30, DUR=16, W=1080, H=1920;
+window.__meta={dur:DUR,fps:FPS,w:W,h:H};
+const {clamp,lerp,sstep,ease}=OM;
+
+// 确定性随机（渲染路径不能有 Math.random）
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+const R=mulberry32(20260123);
+
+// ── 四季闪回 ─────────────────────────────────────────────
+const FLASHES=[
+  {f:"sakura-hq.jpg", label:"花眠",      t0:8.8,  t1:9.65},
+  {f:"ether-01-hq.jpg",label:"エーテル",  t0:9.65, t1:10.5},
+  {f:"daily-01-hq.jpg",label:"日常の光", t0:10.5, t1:11.35},
+  {f:"empty-02-hq.jpg",label:"空景",      t0:11.35,t1:12.2},
+];
+const flashRoot=document.getElementById('flash');
+FLASHES.forEach(f=>{
+  const d=document.createElement('div'); d.className='fi';
+  const im=document.createElement('img'); im.src='../assets/photos/'+f.f; im.alt='';
+  d.appendChild(im);
+  const lab=document.createElement('div'); lab.className='lab'; lab.textContent=f.label;
+  d.appendChild(lab);
+  flashRoot.appendChild(d);
+  f.el=d; f.labEl=lab;
+});
+
+// ── 雪粒（确定性 f(t)）──────────────────────────────────
+const cv=document.getElementById('snowcv'); cv.width=W; cv.height=H;
+const ctx=cv.getContext('2d');
+const flakes=[];
+for(let i=0;i<180;i++){ flakes.push({x0:R()*W,y0:R()*H,r:0.8+R()*2.9,vy:16+R()*46,vx:(R()-0.5)*12,a:0.16+R()*0.42,ph:R()*6.28,amp:2+R()*7,sp:0.5+R()*1.3}); }
+const bokeh=[];
+for(let i=0;i<16;i++){ bokeh.push({x0:R()*W,y0:R()*H,r:7+R()*12,vy:10+R()*22,vx:(R()-0.5)*6,a:0.06+R()*0.12,ph:R()*6.28,amp:3+R()*8,sp:0.3+R()*0.7}); }
+function wrapx(x){ const m=40; if(x<-m) return x+W+2*m; if(x>W+m) return x-W-2*m; return x; }
+function drawSnow(t, fade){
+  ctx.clearRect(0,0,W,H);
+  if(fade<=0.001) return;
+  ctx.save(); ctx.globalAlpha=1;
+  ctx.shadowColor='rgba(10,28,40,0.32)'; ctx.shadowBlur=4;
+  for(let i=0;i<bokeh.length;i++){ const f=bokeh[i];
+    const y=((f.y0+f.vy*t)%(H+80))-40; const x=wrapx(f.x0+Math.sin(f.ph+f.sp*t)*f.amp+f.vx*t);
+    ctx.beginPath(); ctx.arc(x,y,f.r,0,6.2832); ctx.fillStyle='rgba(255,255,255,'+(f.a*fade)+')'; ctx.fill(); }
+  ctx.shadowBlur=3;
+  for(let i=0;i<flakes.length;i++){ const f=flakes[i];
+    const y=((f.y0+f.vy*t)%(H+60))-30; const x=wrapx(f.x0+Math.sin(f.ph+f.sp*t)*f.amp+f.vx*t);
+    ctx.beginPath(); ctx.arc(x,y,f.r,0,6.2832); ctx.fillStyle='rgba(255,255,255,'+(f.a*fade)+')'; ctx.fill(); }
+  ctx.restore();
+}
+
+const kicker=document.getElementById('kicker');
+const lines=[...document.querySelectorAll('#lineWrap p')];
+const whiteflash=document.getElementById('whiteflash');
+const seat=document.getElementById('scene');
+const endCard=document.getElementById('endCard');
+
+// 文字包络：进 0.5 / 出 0.5
+function env(t,a,b,inD=0.55,outD=0.55){ return Math.min(clamp((t-a)/inD,0,1), clamp((b-t)/outD,0,1)); }
+
+function seek(t){
+  // 基础照片：极慢推近（Ken Burns）+ 轻微上移
+  const kb=ease.sineInOut(clamp(t/12.5,0,1));
+  const sc=1+0.075*kb;
+  const py=-38*kb;
+  const baseOut=1-sstep(8.25,8.75,t);   // 8.8 前退场
+  seat.style.transform=`translateY(${py.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+  seat.style.opacity=baseOut;
+
+  // 四季闪回
+  for(const f of FLASHES){
+    const o=env(t,f.t0,f.t1,0.14,0.16);
+    f.el.style.opacity=o;
+    f.labEl.style.opacity=Math.min(clamp((t-f.t0-0.1)/0.3,0,1), clamp((f.t1-0.05-t)/0.3,0,1));
+  }
+
+  // 白闪：在每次切换处
+  let wf=0;
+  for(const b of [8.5,8.8,9.65,10.5,11.35,12.22]){ const d=Math.abs(t-b); wf=Math.max(wf, Math.max(0,1-d/0.14)); }
+  whiteflash.style.opacity=(wf*0.92).toFixed(3);
+
+  // 雪：全程到 12.4 淡出
+  const sFade = clamp((12.4-t)/0.5,0,1) * clamp((t-0.2)/0.6,0,1);
+  drawSnow(t, sFade);
+
+  // 眉标 + 三句诗
+  kicker.style.opacity=env(t,0.8,4.6,0.6,0.7);
+  lines[0].style.opacity=env(t,1.2,3.9);
+  lines[1].style.opacity=env(t,4.25,6.5);
+  lines[2].style.opacity=env(t,6.85,8.5);
+
+  // 落款
+  endCard.style.opacity=sstep(12.55,13.15,t);
+
+  const hud=document.getElementById('hud'); if(hud) hud.textContent='t='+t.toFixed(3);
+}
+
+window.__motion=(t0,t1)=>Math.abs(sstep(8.25,8.75,t0)-sstep(8.25,8.75,t1))*400 + 260;
+window.__seek=function(t){ seek(t); return Promise.resolve(true); };
+
+window.__ready=(async()=>{
+  const imgs=[...document.querySelectorAll('#scene img, #flash img')];
+  await Promise.all(imgs.map(i=>i.decode().catch(()=>{})));
+  seek(0); return true;
+})();
+
+const q=new URLSearchParams(location.search);
+if(q.has('t')) window.__ready.then(()=>seek(parseFloat(q.get('t'))));
+if(q.has('hud')) document.getElementById('hud').style.display='block';
+if(q.has('play')) window.__ready.then(()=>{const t0=performance.now();(function lp(){seek(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(lp);})();});
+</script>
+</body>
+</html>

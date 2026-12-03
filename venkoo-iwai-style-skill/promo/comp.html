@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Venkoo Photograph · 宣传片 A · 显影</title>
+<style>
+:root{
+  --snow:#F6FCFF; --ink:#0D212C; --ink2:#273C46; --mist:#E0EBF0;
+  --serif:"Yu Mincho","YuMincho","Noto Serif JP","MS Mincho","Songti SC",serif;
+  --sans:"Yu Gothic","YuGothic","Meiryo","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Consolas","SF Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--snow)}
+#stage{position:absolute;inset:0;overflow:hidden;background:var(--snow);font-family:var(--sans);color:var(--ink)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.print{position:absolute;background:#fff;overflow:hidden;box-shadow:0 34px 90px -34px rgba(13,33,44,.42)}
+.print img{display:block;width:100%;height:100%;object-fit:cover}
+.print.hero{box-shadow:none}
+
+/* 进入站点：首屏排版（仿站点 hero） */
+#siteHero{position:absolute;inset:0;z-index:5;opacity:0;pointer-events:none}
+#siteHero .mark{position:absolute;top:40px;right:52px;font-family:var(--mono);font-size:20px;letter-spacing:.2em;color:var(--ink)}
+#siteHero .brand{position:absolute;left:0;right:0;top:168px;text-align:center;font-family:var(--serif);font-weight:400;font-size:104px;letter-spacing:.06em;line-height:1.1;color:var(--ink);will-change:transform}
+#siteHero .tag{position:absolute;left:0;right:0;top:314px;text-align:center;font-family:var(--mono);font-size:21px;letter-spacing:.34em;color:var(--ink2);text-transform:uppercase}
+#siteHero .series{position:absolute;left:52px;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;font-family:var(--serif);font-size:24px;letter-spacing:.42em;color:rgba(13,33,44,.55);white-space:nowrap}
+#siteHero .metaL{position:absolute;left:52px;bottom:44px;font-family:var(--mono);font-size:18px;letter-spacing:.18em;color:rgba(13,33,44,.6)}
+#siteHero .metaR{position:absolute;right:52px;bottom:44px;font-family:var(--mono);font-size:18px;letter-spacing:.18em;color:rgba(13,33,44,.6)}
+#siteHero .fade{position:absolute;left:0;right:0;bottom:0;height:220px;background:linear-gradient(to top,rgba(246,252,255,.92),rgba(246,252,255,0))}
+
+/* 日语字幕（仅 L1–L3，在照片上） */
+#subs{position:absolute;left:0;right:0;bottom:104px;z-index:6;text-align:center;opacity:0;font-family:var(--sans);font-size:33px;font-weight:400;letter-spacing:.05em;color:#fff;text-shadow:0 2px 14px rgba(6,14,20,.92),0 1px 3px rgba(6,14,20,.85);line-height:1.5;will-change:opacity}
+#subs .k{color:#fff}
+
+/* 落款卡片 */
+#endCard{position:absolute;inset:0;z-index:8;background:var(--snow);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+#endCard .b{font-family:var(--serif);font-weight:400;font-size:104px;letter-spacing:.08em;color:var(--ink);line-height:1.1}
+#endCard .r{width:64px;height:1px;background:var(--ink);margin:34px 0 30px;opacity:.7}
+#endCard .c{font-family:var(--serif);font-size:54px;letter-spacing:.28em;color:var(--ink);text-indent:.28em}
+#endCard .t{margin-top:26px;font-family:var(--mono);font-size:20px;letter-spacing:.28em;color:var(--ink2);text-transform:uppercase}
+#endCard .h{margin-top:44px;font-family:var(--mono);font-size:19px;letter-spacing:.18em;color:rgba(13,33,44,.5)}
+#hud{position:absolute;right:14px;bottom:8px;z-index:20;font:13px var(--mono);color:#c00;display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world"></div>
+
+  <div id="siteHero">
+    <div class="mark">VP / 2025-26</div>
+    <div class="brand">Venkoo Photograph</div>
+    <div class="tag">A Winter Correspondence — 2025/26</div>
+    <div class="series">四季からの便り</div>
+    <div class="fade"></div>
+    <div class="metaL">雪国便り · 六枚</div>
+    <div class="metaR">北海道 · 2025/26</div>
+  </div>
+
+  <div id="subs"><span class="k"></span></div>
+
+  <div id="endCard">
+    <div class="b">Venkoo Photograph</div>
+    <div class="r"></div>
+    <div class="c">四季からの便り</div>
+    <div class="t">A Winter Correspondence — 2025/26</div>
+    <div class="h">小红书 · your-id</div>
+  </div>
+
+  <div id="hud"></div>
+</div>
+
+<script src="motion.js"></script>
+<script>
+const FPS=30, DUR=21;
+window.__meta={dur:DUR,fps:FPS,w:1920,h:1080};
+const {clamp,lerp,sstep,ssstep,ease}=OM;
+
+// 相机两档：S1 = 照片铺满（仿站点 hero 的 object-fit:cover 裁切），SG = 拉远看整面墙
+const S1=1.28, SG=0.35;
+
+// 主角那张（竖 2:3），世界原点即它的中心
+const HERO={f:"snow-test3-hq.jpg", ratio:2/3, w:1500, x:0, y:0, rot:0};
+// 墙上的其它作品（中心坐标 + 轻微旋转，散得开、留白多）
+const PRINTS=[
+  {f:"ether-01-hq.jpg",  ratio:3/2, w:1500, x:-2450, y:-2600, rot: 3},
+  {f:"sakura-hq.jpg",    ratio:2/3, w:1150, x:-1780, y:-1350, rot:-3},
+  {f:"snow-02-hq.jpg",   ratio:3/2, w:1500, x:-1800, y:  820, rot: 2},
+  {f:"snow-05-hq.jpg",   ratio:3/2, w:1500, x: 2620, y:-2380, rot:-3},
+  {f:"daily-01-hq.jpg",  ratio:3/2, w:1500, x: 1560, y:-1550, rot:-2},
+  {f:"empty-02-hq.jpg",  ratio:3/2, w:1500, x: 1820, y:  560, rot: 2.5},
+  {f:"sakura-04-hq.jpg", ratio:1/1, w:1150, x: -980, y: 2560, rot:-2},
+  {f:"ether-04-hq.jpg",  ratio:3/2, w:1500, x: 1080, y: 2680, rot: 2},
+  {f:"water-hq.jpg",     ratio:3/2, w:1500, x: 2620, y: 1560, rot:-2.5},
+];
+
+const stage=document.getElementById('stage');
+const world=document.getElementById('world');
+const siteHero=document.getElementById('siteHero');
+const endCard=document.getElementById('endCard');
+const subsEl=document.getElementById('subs');
+
+function mkPrint(p, isHero){
+  const d=document.createElement('div');
+  d.className='print'+(isHero?' hero':'');
+  const h=p.w/p.ratio;
+  d.style.width=p.w+'px'; d.style.height=h+'px';
+  d.style.left=(p.x-p.w/2)+'px'; d.style.top=(p.y-h/2)+'px';
+  if(p.rot) d.style.transform='rotate('+p.rot+'deg)';
+  const img=document.createElement('img');
+  img.src='../assets/photos/'+p.f; img.alt='';
+  d.appendChild(img); world.appendChild(d);
+  return {el:d, img:img, h:h};
+}
+const heroP=mkPrint(HERO,true);
+const printEls=PRINTS.map(p=>mkPrint(p,false));
+heroP.el.style.boxShadow='none';
+
+// ── 相机 ─────────────────────────────────────────────────────────────
+function camScale(t){
+  if(t<5.4) return S1;
+  if(t<8.9) return lerp(S1,SG, ease.sineInOut(clamp((t-5.4)/3.5,0,1)));
+  if(t<9.9) return SG;
+  if(t<12.7) return lerp(SG,S1, ease.sineInOut(clamp((t-9.9)/2.8,0,1)));
+  return S1;
+}
+// 轻微“手持”漂浮，让运镜有呼吸
+function camXY(t){ return [960 + 9*Math.sin(t*0.6), 540 + 7*Math.sin(t*0.47+1.2)]; }
+
+// ── 显影 ─────────────────────────────────────────────────────────────
+function dev(t){
+  if(t<1.0) return 0;
+  return ease.cubicOut(clamp((t-1.0)/3.7,0,1));
+}
+
+// ── 字幕（L1–L3，对齐 VO 起止）──────────────────────────────────────
+const SUBS=[
+  {t0:1.0, t1:5.06, text:"一枚の写真から、物語が始まる。"},
+  {t0:5.6, t1:9.32, text:"四季をめぐる、二十三のまなざし。"},
+  {t0:9.9, t1:14.27, text:"雪の国、花の眠り、麦の光へ。"},
+];
+function renderSubs(t){
+  let a=null;
+  for(const s of SUBS){ if(t>=s.t0 && t<=s.t1){ a=s; break; } }
+  if(a){
+    subsEl.querySelector('.k').textContent=a.text;
+    const fin=clamp((t-a.t0)/0.25,0,1), fout=clamp((a.t1-t)/0.25,0,1);
+    subsEl.style.opacity=Math.min(fin,fout);
+  } else subsEl.style.opacity=0;
+}
+
+function seek(t){
+  const s=camScale(t), [tx,ty]=camXY(t);
+  world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+
+  const d=dev(t);
+  heroP.img.style.opacity=d;
+  heroP.img.style.filter = d>=0.999 ? 'none'
+    : `brightness(${(1+1.35*(1-d)).toFixed(3)}) contrast(${(0.42+0.58*d).toFixed(3)}) saturate(${(0.3+0.7*d).toFixed(3)}) blur(${((1-d)*7).toFixed(2)}px)`;
+
+  const oh=sstep(12.15,12.9,t);
+  siteHero.style.opacity=oh;
+  siteHero.querySelector('.brand').style.transform=`translateY(${((1-oh)*18).toFixed(1)}px)`;
+
+  renderSubs(t);
+  endCard.style.opacity=sstep(14.9,15.6,t);
+
+  const hud=document.getElementById('hud'); if(hud) hud.textContent='t='+t.toFixed(3)+' s='+s.toFixed(3);
+}
+
+window.__motion=(t0,t1)=>Math.abs(camScale(t0)-camScale(t1))*1750;
+
+window.__seek=function(t){ seek(t); return Promise.resolve(true); };
+
+window.__ready=(async()=>{
+  await Promise.all([heroP,...printEls].map(o=>o.img.decode().catch(()=>{})));
+  seek(0);
+  return true;
+})();
+
+const q=new URLSearchParams(location.search);
+if(q.has('t')) window.__ready.then(()=>seek(parseFloat(q.get('t'))));
+if(q.has('hud')) document.getElementById('hud').style.display='block';
+if(q.has('play')) window.__ready.then(()=>{const t0=performance.now();(function lp(){seek(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(lp);})();});
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja" translate="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="google" content="notranslate">
+  <meta name="description" content="Venkoo Photograph — 四季来信。岩井俊二のまなざしを乾板にした、四つの季節の写真集">
+  <title>Venkoo Photograph · 四季来信</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23F6FCFF'/%3E%3Ccircle cx='8' cy='8' r='4' fill='none' stroke='%230D212C'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- 首屏：全屏大图定调 -->
+  <header class="hero">
+    <div class="hero__media"><img class="hero__img" src="" alt=""></div>
+    <canvas class="hero__snow" aria-hidden="true"></canvas>
+    <div class="hero__mark"></div>
+    <span class="hero__series" aria-hidden="true"></span>
+    <div class="hero__inner">
+      <h1 class="hero__brand"></h1>
+      <p class="hero__tag"></p>
+    </div>
+    <div class="hero__meta">
+      <span class="hero__meta-l"></span>
+      <span class="hero__meta-r"></span>
+    </div>
+    <div class="hero__scroll">
+      <span class="mono">下へ</span>
+      <span class="hero__scroll-line"></span>
+    </div>
+
+    <!-- 电影片头序列：进站 3-4s 岩井式开场（减弱模式/无 JS 不显示） -->
+    <div class="title-seq" aria-hidden="true">
+      <div class="title-seq__inner">
+        <p class="title-seq__kicker">Venkoo Photograph</p>
+        <h1 class="title-seq__title">四季からの便り</h1>
+        <span class="title-seq__line"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 序言 + 系列切换 -->
+  <section class="intro">
+    <p class="intro__kicker"></p>
+    <h2 class="intro__title"></h2>
+    <span class="intro__rule" aria-hidden="true"></span>
+    <p class="intro__text"></p>
+  </section>
+
+  <nav class="tabs" aria-label="シリーズ切り替え"></nav>
+
+  <!-- 循环氛围片段：序言与网格之间的视觉呼吸点（减弱模式显示静态渐变） -->
+  <section class="ambient" aria-hidden="true"><canvas class="ambient__canvas"></canvas></section>
+
+  <!-- 瀑布网格 -->
+  <main class="gallery">
+    <p class="empty"></p>
+  </main>
+
+  <!-- 灯箱 -->
+  <div class="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <span class="lightbox__counter"><span class="lightbox__no">01</span> <span class="lightbox__total"></span></span>
+    <button class="lightbox__btn lightbox__close" type="button">閉じる ✕</button>
+    <button class="lightbox__btn lightbox__prev" type="button">← 前へ</button>
+    <figure class="lightbox__figure">
+      <img class="lightbox__img" src="" alt="">
+      <figcaption class="lightbox__cap"></figcaption>
+    </figure>
+    <button class="lightbox__btn lightbox__next" type="button">次へ →</button>
+  </div>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <p class="footer__brand"></p>
+    <p class="footer__note">Venkoo · 写真と撮影のご依頼</p>
+    <ul class="footer__contact"></ul>
+    <p class="footer__copyright"></p>
+  </footer>
+
+  <!-- 背景音乐：轻声循环；浏览器禁止自动播放，首次用户交互后启动；右下角可开关 -->
+  <audio id="bgm" loop preload="none" src="assets/audio/bgm.mp3"></audio>
+  <button class="bgm-toggle" type="button" aria-label="背景音乐：已静音（点击播放）" aria-pressed="false">
+    <span class="bgm-toggle__ico" aria-hidden="true">♪</span>
+  </button>
+
+  <script src="photos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
